@@ -42,12 +42,6 @@ class RoomSchedule(db.Model):
     room_end = db.Column(db.Integer, nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
 
-class SystemSettings(db.Model):
-    __tablename__ = 'system_settings'
-    id = db.Column(db.Integer, primary_key=True)
-    edit_window_open = db.Column(db.Boolean, nullable=False, default=False)
-    updated_at = db.Column(db.DateTime, nullable=False, server_default=func.now(), onupdate=func.now())
-
 class StudentInvite(db.Model):
     __tablename__ = 'student_invites'
     id = db.Column(db.Integer, primary_key=True)
@@ -70,6 +64,13 @@ class Notification(db.Model):
 
     student = db.relationship('Student', backref=db.backref('notifications', lazy=True))
     batch = db.relationship('LaundryBatch', backref=db.backref('notifications', lazy=True))
+
+class Announcement(db.Model):
+    __tablename__ = 'announcements'
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String, nullable=False)
+    message = db.Column(db.String, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
 
 class DailyLaundryDetail(db.Model):
     __tablename__ = 'daily_laundry_details'
@@ -123,15 +124,6 @@ class RoomScheduleSchema(ma.SQLAlchemyAutoSchema):
     roomEnd = fields.Integer(attribute='room_end', data_key='roomEnd')
     createdAt = fields.DateTime(attribute='created_at', data_key='createdAt')
 
-class SystemSettingsSchema(ma.SQLAlchemyAutoSchema):
-    class Meta:
-        model = SystemSettings
-        load_instance = True
-        exclude = ('edit_window_open', 'updated_at')
-        
-    editWindowOpen = fields.Boolean(attribute='edit_window_open', data_key='editWindowOpen')
-    updatedAt = fields.DateTime(attribute='updated_at', data_key='updatedAt')
-
 class StudentInviteSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
         model = StudentInvite
@@ -152,6 +144,14 @@ class NotificationSchema(ma.SQLAlchemyAutoSchema):
     studentId = fields.Integer(attribute='student_id', data_key='studentId')
     batchId = fields.Integer(attribute='batch_id', data_key='batchId')
     readAt = fields.DateTime(attribute='read_at', data_key='readAt')
+    createdAt = fields.DateTime(attribute='created_at', data_key='createdAt')
+
+class AnnouncementSchema(ma.SQLAlchemyAutoSchema):
+    class Meta:
+        model = Announcement
+        load_instance = True
+        exclude = ('created_at',)
+
     createdAt = fields.DateTime(attribute='created_at', data_key='createdAt')
 
 class DailyLaundryDetailSchema(ma.SQLAlchemyAutoSchema):

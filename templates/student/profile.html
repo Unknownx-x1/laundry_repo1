@@ -23,16 +23,10 @@
     </div>
 
     <div id="profile-details-card" class="hidden bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-        <div id="edit-closed-alert" class="hidden bg-gray-50 border-b border-gray-200 p-3 flex items-center gap-2 text-sm text-gray-500">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-            Profile editing is currently closed by staff.
-        </div>
         <div class="p-6">
             <div class="flex items-center justify-between mb-6">
                 <h3 class="text-base font-semibold text-gray-900">Profile Details</h3>
-                <button id="edit-btn" class="hidden inline-flex items-center px-3 py-1 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50">
+                <button id="edit-btn" class="inline-flex items-center px-3 py-1 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                     </svg>
@@ -101,13 +95,9 @@
 {% block scripts %}
 <script>
     let currentStudent = null;
-    let settings = null;
 
     async function initProfile() {
         try {
-            const settingsRes = await fetch('/api/settings');
-            settings = await settingsRes.json();
-
             const savedId = localStorage.getItem('studentId');
             if (!savedId) {
                 document.getElementById('register-card').classList.remove('hidden');
@@ -157,16 +147,6 @@
             document.getElementById('input-room').value = currentStudent.roomNumber;
             document.getElementById('input-phone').value = currentStudent.phoneNumber;
 
-            const editBtn = document.getElementById('edit-btn');
-            const editAlert = document.getElementById('edit-closed-alert');
-            if (settings.editWindowOpen) {
-                editBtn.classList.remove('hidden');
-                editAlert.classList.add('hidden');
-            } else {
-                editBtn.classList.add('hidden');
-                editAlert.classList.remove('hidden');
-            }
-
             document.getElementById('loading-profile').classList.add('hidden');
             document.getElementById('profile-details-card').classList.remove('hidden');
             toggleEdit(false);
@@ -184,7 +164,7 @@
         } else {
             document.getElementById('view-mode').classList.remove('hidden');
             document.getElementById('edit-mode').classList.add('hidden');
-            if (settings.editWindowOpen) document.getElementById('edit-btn').classList.remove('hidden');
+            document.getElementById('edit-btn').classList.remove('hidden');
         }
     }
 

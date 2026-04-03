@@ -53,7 +53,7 @@
     </div>
 
     <div>
-        <h2 class="text-lg font-semibold mb-4 text-gray-900">Notifications</h2>
+        <h2 class="text-lg font-semibold mb-4 text-gray-900">Announcements & Notifications</h2>
         <div id="notifications-list" class="space-y-2">
             <!-- Notifications will be loaded here -->
         </div>
@@ -145,17 +145,38 @@
 
             document.getElementById('completed-section').classList.add('hidden');
 
-            // Load notifications
+            // Load notifications and announcements
             const notificationsRes = await fetch(`/api/notifications?studentId=${studentId}`);
             const notifications = await notificationsRes.json();
+            const announcementsRes = await fetch('/api/announcements');
+            const announcements = await announcementsRes.json();
             const notifList = document.getElementById('notifications-list');
-            if (notifications.length === 0) {
-                notifList.innerHTML = `<div class="rounded-lg border border-dashed border-gray-200 p-6 text-center text-gray-500 text-sm">No notifications yet</div>`;
+            const items = [
+                ...announcements.map(a => ({
+                    title: a.title,
+                    message: a.message,
+                    createdAt: a.createdAt,
+                    kind: 'announcement'
+                })),
+                ...notifications.map(n => ({
+                    title: 'Laundry Update',
+                    message: n.message,
+                    createdAt: n.createdAt,
+                    kind: 'notification'
+                }))
+            ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+            if (items.length === 0) {
+                notifList.innerHTML = `<div class="rounded-lg border border-dashed border-gray-200 p-6 text-center text-gray-500 text-sm">No announcements or notifications yet</div>`;
             } else {
-                notifList.innerHTML = notifications.slice(0, 6).map(n => `
+                notifList.innerHTML = items.slice(0, 8).map(item => `
                     <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
-                        <p class="text-sm font-medium text-gray-900">${n.message}</p>
-                        <p class="text-xs text-gray-500 mt-1">${new Date(n.createdAt).toLocaleString()}</p>
+                        <div class="flex items-center justify-between gap-4">
+                            <p class="text-sm font-medium text-gray-900">${item.title}</p>
+                            <span class="text-[10px] font-semibold uppercase tracking-wide ${item.kind === 'announcement' ? 'text-blue-600' : 'text-gray-400'}">${item.kind}</span>
+                        </div>
+                        <p class="text-sm text-gray-700 mt-2 whitespace-pre-line">${item.message}</p>
+                        <p class="text-xs text-gray-500 mt-2">${new Date(item.createdAt).toLocaleString()}</p>
                     </div>
                 `).join('');
             }

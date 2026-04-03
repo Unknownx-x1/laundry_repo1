@@ -1,131 +1,87 @@
 {% extends "staff/staff_layout.html" %}
 
-{% block head %}
-<script src="https://unpkg.com/html5-qrcode"></script>
-{% endblock %}
-
 {% block staff_content %}
-<div class="space-y-6">
+<div class="space-y-6 max-w-5xl">
     <div>
-        <h1 class="text-2xl font-bold text-gray-900">QR Scanner</h1>
-        <p class="text-sm text-gray-500 mt-1">Scan student or batch QR codes to update status</p>
+        <h1 class="text-2xl font-bold text-gray-900">Update Laundry Status</h1>
+        <p class="text-sm text-gray-500 mt-1">Enter a laundry token to view the current status and update it.</p>
     </div>
 
-    <div id="schedule-banner" class="hidden rounded-lg border p-3 text-sm font-medium"></div>
+    <div class="grid gap-6 lg:grid-cols-[420px_minmax(0,1fr)]">
+        <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+            <h2 class="text-lg font-semibold text-gray-900">Find by Token</h2>
+            <p class="text-sm text-gray-500 mt-1">Use the token printed on the laundry slip.</p>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="space-y-4">
-            <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-                <div class="p-4 border-b border-gray-200 flex items-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    <h3 class="text-base font-semibold text-gray-900">Camera Feed</h3>
+            <form id="token-form" class="mt-6 space-y-4">
+                <div>
+                    <label for="token-input" class="block text-sm font-medium text-gray-700">Token Number</label>
+                    <input id="token-input" type="text" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm" placeholder="LND-1001">
                 </div>
-                <div class="p-4">
-                    <div id="reader" style="width: 100%;"></div>
-                    <button id="reset-scan-btn" class="hidden w-full mt-3 inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                        </svg>
-                        Scan Next
-                    </button>
-                </div>
-            </div>
+                <button type="submit" class="inline-flex items-center px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">
+                    Fetch Status
+                </button>
+            </form>
 
-            <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-                <div class="p-4 border-b border-gray-200">
-                    <h3 class="text-base font-semibold text-gray-900">Select Action</h3>
-                </div>
-                <div class="p-4">
-                    <div class="grid grid-cols-2 gap-2" id="actions-grid">
-                        <button onclick="setAction('collected')" class="action-btn px-4 py-3 rounded-lg text-sm font-bold border-2 border-transparent bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all" data-action="collected">Collected</button>
-                        <button onclick="setAction('washing')" class="action-btn px-4 py-3 rounded-lg text-sm font-bold border-2 border-transparent bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all" data-action="washing">Washing</button>
-                        <button onclick="setAction('washed')" class="action-btn px-4 py-3 rounded-lg text-sm font-bold border-2 border-transparent bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all" data-action="washed">Washed</button>
-                        <button onclick="setAction('pickedUp')" class="action-btn px-4 py-3 rounded-lg text-sm font-bold border-2 border-transparent bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all" data-action="pickedUp">Picked Up</button>
-                    </div>
-                    <div id="notes-container" class="hidden mt-4">
-                        <label class="block text-sm font-medium text-gray-700">Special Instructions (from student)</label>
-                        <textarea id="collection-notes" rows="3" class="mt-1.5 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Any special instructions from the student..."></textarea>
-                    </div>
+            <div class="mt-6 rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
+                Status options:
+                <div class="mt-2 flex flex-wrap gap-2">
+                    <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-gray-700 border border-blue-100">Received</span>
+                    <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-gray-700 border border-blue-100">In Progress</span>
+                    <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-gray-700 border border-blue-100">Ready for Pickup</span>
                 </div>
             </div>
         </div>
 
-        <div id="result-container" class="space-y-4">
-            <div id="idle-view" class="bg-white border border-gray-200 rounded-lg shadow-sm p-12 flex flex-col items-center justify-center text-center space-y-3">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                </svg>
-                <h3 class="text-lg font-bold text-gray-900">Ready to Scan</h3>
-                <p class="text-sm text-gray-500 max-w-xs mx-auto">Select an action and scan a student or batch QR code</p>
+        <div id="status-panel" class="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+            <div id="status-empty" class="py-20 text-center">
+                <h3 class="text-lg font-semibold text-gray-900">No token selected</h3>
+                <p class="mt-2 text-sm text-gray-500">Search for a token to view and update the laundry record.</p>
             </div>
 
-            <div id="processing-view" class="hidden bg-white border border-gray-200 rounded-lg shadow-sm p-12 flex flex-col items-center justify-center text-center space-y-3">
-                <svg class="animate-spin h-10 w-10 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <div id="status-loading" class="hidden py-20 text-center">
+                <svg class="animate-spin h-8 w-8 text-gray-400 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                <h3 class="text-lg font-bold text-gray-900">Processing...</h3>
+                <p class="mt-3 text-sm text-gray-500">Loading record...</p>
             </div>
 
-            <div id="success-view" class="hidden bg-white border border-gray-200 rounded-lg shadow-sm p-6 space-y-4">
-                <div class="flex items-center gap-3 text-green-600">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <h3 class="text-lg font-bold">Success!</h3>
-                </div>
-                <p id="success-message" class="text-sm text-gray-600 font-medium"></p>
-                <div id="scanned-info" class="rounded-lg bg-gray-50 p-4 text-sm space-y-2"></div>
-            </div>
+            <div id="status-error" class="hidden rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"></div>
 
-            <div id="conflict-view" class="hidden bg-white border border-red-200 rounded-lg shadow-sm p-6 space-y-4">
-                <div class="flex items-center gap-3 text-red-600">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                    <h3 class="text-lg font-bold">Schedule Conflict</h3>
+            <div id="status-details" class="hidden space-y-6">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p id="record-name" class="text-xl font-bold text-gray-900"></p>
+                        <p id="record-token" class="mt-1 text-sm font-mono text-gray-500"></p>
+                    </div>
+                    <span id="current-status-badge" class="rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide border"></span>
                 </div>
-                <p id="conflict-message" class="text-sm text-gray-600"></p>
-                <div class="flex gap-2">
-                    <button id="override-btn" class="inline-flex justify-center items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700">
-                        Force Update
-                    </button>
-                    <button onclick="resetScan()" class="inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
-                        Cancel
-                    </button>
-                </div>
-            </div>
 
-            <div id="confirm-view" class="hidden bg-white border border-blue-200 rounded-lg shadow-sm p-6 space-y-4">
-                <div class="flex items-center gap-3 text-blue-600">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <h3 class="text-lg font-bold">Confirm Collection</h3>
+                <div class="grid sm:grid-cols-2 gap-4 text-sm">
+                    <div class="rounded-lg bg-gray-50 p-4">
+                        <p class="text-gray-500">Block</p>
+                        <p id="record-block" class="mt-1 font-semibold text-gray-900"></p>
+                    </div>
+                    <div class="rounded-lg bg-gray-50 p-4">
+                        <p class="text-gray-500">Room</p>
+                        <p id="record-room" class="mt-1 font-semibold text-gray-900"></p>
+                    </div>
+                    <div class="rounded-lg bg-gray-50 p-4 sm:col-span-2">
+                        <p class="text-gray-500">Date Given</p>
+                        <p id="record-date" class="mt-1 font-semibold text-gray-900"></p>
+                    </div>
                 </div>
-                <p id="confirm-message" class="text-sm text-gray-600"></p>
-                <div class="flex gap-2">
-                    <button id="confirm-update-btn" class="inline-flex justify-center items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700">
-                        Update
-                    </button>
-                    <button onclick="resetScan()" class="inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
-                        Cancel
-                    </button>
-                </div>
-            </div>
 
-            <div id="error-view" class="hidden bg-white border border-red-200 rounded-lg shadow-sm p-12 flex flex-col items-center justify-center text-center space-y-3">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-red-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <h3 id="error-title" class="text-lg font-bold text-gray-900">Error</h3>
-                <p id="error-message" class="text-sm text-gray-500 max-w-xs mx-auto"></p>
-                <button onclick="resetScan()" class="inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
-                    Try Again
-                </button>
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-900">Update Status</h3>
+                    <div id="status-buttons" class="mt-3 grid sm:grid-cols-3 gap-3">
+                        <button type="button" class="status-btn rounded-lg border px-4 py-3 text-sm font-semibold" data-status="received">Received</button>
+                        <button type="button" class="status-btn rounded-lg border px-4 py-3 text-sm font-semibold" data-status="in_progress">In Progress</button>
+                        <button type="button" class="status-btn rounded-lg border px-4 py-3 text-sm font-semibold" data-status="ready_for_pickup">Ready for Pickup</button>
+                    </div>
+                </div>
+
+                <div id="update-feedback" class="hidden rounded-lg p-3 text-sm font-medium"></div>
             </div>
         </div>
     </div>
@@ -134,223 +90,141 @@
 
 {% block scripts %}
 <script>
-    let html5QrCode;
-    let selectedAction = 'collected';
-    let pendingBatchId = null;
-    let pendingStudentQr = null;
+    let currentRecord = null;
 
-    function setAction(action) {
-        selectedAction = action;
-        document.querySelectorAll('.action-btn').forEach(btn => {
-            btn.classList.remove('bg-blue-600', 'text-white', 'border-blue-700');
-            btn.classList.add('bg-gray-100', 'text-gray-600');
-        });
-        const activeBtn = document.querySelector(`.action-btn[data-action="${action}"]`);
-        activeBtn.classList.remove('bg-gray-100', 'text-gray-600');
-        activeBtn.classList.add('bg-blue-600', 'text-white', 'border-blue-700');
+    function setPanelState(state, message = '') {
+        document.getElementById('status-empty').classList.add('hidden');
+        document.getElementById('status-loading').classList.add('hidden');
+        document.getElementById('status-error').classList.add('hidden');
+        document.getElementById('status-details').classList.add('hidden');
 
-        const notesContainer = document.getElementById('notes-container');
-        if (action === 'collected') {
-            notesContainer.classList.remove('hidden');
-        } else {
-            notesContainer.classList.add('hidden');
+        if (state === 'empty') {
+            document.getElementById('status-empty').classList.remove('hidden');
+        }
+        if (state === 'loading') {
+            document.getElementById('status-loading').classList.remove('hidden');
+        }
+        if (state === 'error') {
+            const errorBox = document.getElementById('status-error');
+            errorBox.textContent = message;
+            errorBox.classList.remove('hidden');
+        }
+        if (state === 'details') {
+            document.getElementById('status-details').classList.remove('hidden');
         }
     }
 
-    async function initScanner() {
-        html5QrCode = new Html5Qrcode("reader");
-        startScanner();
-        loadTodaySchedule();
-        setAction('collected');
+    function getStatusClasses(status) {
+        if (status === 'ready_for_pickup') {
+            return 'bg-green-50 text-green-700 border-green-200';
+        }
+        if (status === 'in_progress') {
+            return 'bg-amber-50 text-amber-700 border-amber-200';
+        }
+        return 'bg-blue-50 text-blue-700 border-blue-200';
     }
 
-    function startScanner() {
-        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
-        html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess);
+    function getStatusLabel(status) {
+        const labels = {
+            received: 'Received',
+            in_progress: 'In Progress',
+            ready_for_pickup: 'Ready for Pickup'
+        };
+        return labels[status] || status;
     }
 
-    async function onScanSuccess(decodedText) {
-        html5QrCode.stop();
-        document.getElementById('reset-scan-btn').classList.remove('hidden');
-        processScan(decodedText);
+    function renderRecord(record) {
+        currentRecord = record;
+        document.getElementById('record-name').textContent = record.name;
+        document.getElementById('record-token').textContent = record.token;
+        document.getElementById('record-block').textContent = record.block;
+        document.getElementById('record-room').textContent = record.room_number;
+        document.getElementById('record-date').textContent = record.date_given;
+
+        const badge = document.getElementById('current-status-badge');
+        badge.className = `rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide border ${getStatusClasses(record.status)}`;
+        badge.textContent = getStatusLabel(record.status);
+
+        document.querySelectorAll('.status-btn').forEach((button) => {
+            const isActive = button.dataset.status === record.status;
+            button.className = isActive
+                ? `status-btn rounded-lg border px-4 py-3 text-sm font-semibold ${getStatusClasses(record.status)}`
+                : 'status-btn rounded-lg border px-4 py-3 text-sm font-semibold text-gray-700 border-gray-200 hover:border-blue-300 hover:bg-blue-50';
+        });
+
+        const feedback = document.getElementById('update-feedback');
+        feedback.classList.add('hidden');
+        feedback.textContent = '';
+
+        setPanelState('details');
     }
 
-    async function processScan(qrData) {
-        showView('processing');
-        pendingBatchId = null;
+    async function fetchRecord(token) {
+        setPanelState('loading');
 
         try {
-            const resolveRes = await fetch(`/api/qr/resolve/${encodeURIComponent(qrData)}`);
-            if (resolveRes.ok) {
-                const payload = await resolveRes.json();
-                if (payload.type === "batch") {
-                    pendingBatchId = payload.batch.id;
-                    updateBatchStatus(payload.batch.id, false);
-                    return;
-                }
-                if (payload.type === "student") {
-                    if (selectedAction === 'collected') {
-                        pendingStudentQr = qrData;
-                        showConfirm(`Collect laundry from ${payload.student.name} (Room ${payload.student.roomNumber})?`);
-                        return;
-                    }
-                    await updateStatusByStudentQr(qrData);
-                    return;
-                }
-                if (payload.type === "invite") {
-                    showSuccess(`Invite QR detected`, `
-                        <p><strong>Status:</strong> This invite is valid.</p>
-                        <p class="text-xs text-gray-500 mt-1">Ask the student to scan this QR on the Register page.</p>
-                    `);
-                    return;
-                }
+            const response = await fetch(`/api/laundry/${encodeURIComponent(token)}`);
+            const data = await response.json();
+
+            if (!response.ok) {
+                setPanelState('error', data.error || 'Record not found.');
+                return;
             }
 
-            showError("QR code not recognized. Please try again.");
-
-        } catch (err) {
-            console.error(err);
-            showError("An error occurred while processing the scan.");
+            renderRecord(data);
+        } catch (error) {
+            console.error(error);
+            setPanelState('error', 'Could not load the laundry record.');
         }
     }
 
-    async function updateBatchStatus(id, override) {
+    async function saveStatus(status) {
+        if (!currentRecord) {
+            return;
+        }
+
+        const feedback = document.getElementById('update-feedback');
+        feedback.textContent = 'Updating status...';
+        feedback.className = 'rounded-lg p-3 text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200';
+        feedback.classList.remove('hidden');
+
         try {
-            const res = await fetch(`/api/batches/${id}/status`, {
+            const response = await fetch(`/api/laundry/${encodeURIComponent(currentRecord.token)}/status`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status: selectedAction, override })
+                body: JSON.stringify({ status })
             });
+            const data = await response.json();
 
-            const data = await res.json();
-            if (res.ok) {
-                showSuccess(`Batch status updated to "${selectedAction}"`, `
-                    <p><strong>Batch ID:</strong> #${data.id}</p>
-                    <p><strong>Student:</strong> ${data.student.name}</p>
-                    <p><strong>Room:</strong> ${data.student.roomNumber}</p>
-                `);
-            } else if (data.conflict) {
-                showConflict(data.error);
-            } else {
-                showError(data.error || "Failed to update batch status");
+            if (!response.ok) {
+                feedback.textContent = data.error || 'Failed to update status.';
+                feedback.className = 'rounded-lg p-3 text-sm font-medium bg-red-50 text-red-700 border border-red-200';
+                return;
             }
-        } catch (err) {
-            console.error(err);
-            showError("An error occurred during status update.");
+
+            renderRecord(data);
+            feedback.textContent = `Status updated to ${getStatusLabel(data.status)}.`;
+            feedback.className = 'rounded-lg p-3 text-sm font-medium bg-green-50 text-green-700 border border-green-200';
+            feedback.classList.remove('hidden');
+        } catch (error) {
+            console.error(error);
+            feedback.textContent = 'Could not update the status.';
+            feedback.className = 'rounded-lg p-3 text-sm font-medium bg-red-50 text-red-700 border border-red-200';
         }
     }
 
-    async function collectFromStudentQr(qrData) {
-        try {
-            const notes = document.getElementById('collection-notes').value;
-            const res = await fetch(`/api/students/by-qr/${encodeURIComponent(qrData)}/collect`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ notes })
-            });
-
-            const data = await res.json();
-            if (res.ok) {
-                showSuccess(`Laundry collected from ${data.student.name}`, `
-                    <p><strong>Batch ID:</strong> #${data.id}</p>
-                    <p><strong>Room:</strong> ${data.student.roomNumber}</p>
-                `);
-            } else if (data.conflict) {
-                showError(data.error || "Schedule conflict");
-            } else {
-                showError(data.error || "Failed to collect laundry");
-            }
-        } catch (err) {
-            console.error(err);
-            showError("An error occurred during collection.");
+    document.getElementById('token-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const token = document.getElementById('token-input').value.trim();
+        if (!token) {
+            setPanelState('error', 'Please enter a token number.');
+            return;
         }
-    }
+        fetchRecord(token);
+    });
 
-    async function updateStatusByStudentQr(qrData) {
-        try {
-            const res = await fetch(`/api/students/by-qr/${encodeURIComponent(qrData)}/status`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status: selectedAction })
-            });
-
-            const data = await res.json();
-            if (res.ok) {
-                showSuccess(`Status updated to "${selectedAction}"`, `
-                    <p><strong>Batch ID:</strong> #${data.id}</p>
-                    <p><strong>Student:</strong> ${data.student.name}</p>
-                    <p><strong>Room:</strong> ${data.student.roomNumber}</p>
-                `);
-            } else {
-                showError(data.error || "Failed to update status");
-            }
-        } catch (err) {
-            console.error(err);
-            showError("An error occurred during status update.");
-        }
-    }
-
-    function showView(view) {
-        ['idle', 'processing', 'success', 'conflict', 'confirm', 'error'].forEach(v => {
-            document.getElementById(`${v}-view`).classList.add('hidden');
-        });
-        document.getElementById(`${view}-view`).classList.remove('hidden');
-    }
-
-    function showSuccess(msg, info) {
-        showView('success');
-        document.getElementById('success-message').textContent = msg;
-        document.getElementById('scanned-info').innerHTML = info;
-    }
-
-    function showConflict(msg) {
-        showView('conflict');
-        document.getElementById('conflict-message').textContent = msg;
-        document.getElementById('override-btn').onclick = () => updateBatchStatus(pendingBatchId, true);
-    }
-
-    function showConfirm(msg) {
-        showView('confirm');
-        document.getElementById('confirm-message').textContent = msg;
-        document.getElementById('confirm-update-btn').onclick = async () => {
-            if (pendingStudentQr) {
-                await collectFromStudentQr(pendingStudentQr);
-            }
-        };
-    }
-
-    function showError(msg) {
-        showView('error');
-        document.getElementById('error-message').textContent = msg;
-    }
-
-    function resetScan() {
-        showView('idle');
-        document.getElementById('reset-scan-btn').classList.add('hidden');
-        pendingStudentQr = null;
-        startScanner();
-    }
-
-    async function loadTodaySchedule() {
-        try {
-            const res = await fetch('/api/schedules/today');
-            const schedules = await res.json();
-            const banner = document.getElementById('schedule-banner');
-            if (schedules.length > 0) {
-                const rooms = [...new Set(schedules.flatMap(s => Array.from({length: s.roomEnd - s.roomStart + 1}, (_, i) => s.roomStart + i)))];
-                banner.textContent = `Today's schedule: Rooms ${rooms.join(", ")}`;
-                banner.classList.add('border-blue-200', 'bg-blue-50', 'text-blue-700');
-                banner.classList.remove('hidden');
-            } else {
-                banner.textContent = "No rooms scheduled for collection today";
-                banner.classList.add('border-amber-200', 'bg-amber-50', 'text-amber-700');
-                banner.classList.remove('hidden');
-            }
-        } catch (err) {}
-    }
-
-    document.getElementById('reset-scan-btn').onclick = resetScan;
-
-    initScanner();
+    document.querySelectorAll('.status-btn').forEach((button) => {
+        button.addEventListener('click', () => saveStatus(button.dataset.status));
+    });
 </script>
 {% endblock %}

@@ -3,25 +3,38 @@
 {% block staff_content %}
 <div class="space-y-6">
     <div class="flex items-center justify-between flex-wrap gap-3">
-        <h1 class="text-2xl font-bold text-gray-900">Students</h1>
-        <div class="flex gap-2">
-            <button id="create-invite-btn" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                </svg>
-                Generate Invite QR
-            </button>
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">View Laundry Status</h1>
+            <p class="text-sm text-gray-500 mt-1">See all token-based laundry records and filter them by block or status.</p>
+        </div>
+        <button id="refresh-btn" class="inline-flex items-center px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">
+            Refresh
+        </button>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-3">
+        <div>
+            <label for="search-token" class="block text-sm font-medium text-gray-700">Search token or name</label>
+            <input id="search-token" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm" placeholder="LND-1001 or student name">
+        </div>
+        <div>
+            <label for="block-filter" class="block text-sm font-medium text-gray-700">Filter by block</label>
+            <select id="block-filter" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm">
+                <option value="">All Blocks</option>
+            </select>
+        </div>
+        <div>
+            <label for="status-filter" class="block text-sm font-medium text-gray-700">Filter by status</label>
+            <select id="status-filter" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm">
+                <option value="">All Statuses</option>
+                <option value="received">Received</option>
+                <option value="in_progress">In Progress</option>
+                <option value="ready_for_pickup">Ready for Pickup</option>
+            </select>
         </div>
     </div>
 
-    <div class="relative">
-        <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
-        <input type="text" id="student-search" placeholder="Search by name, reg no, or room..." class="pl-9 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm focus:ring-blue-500 focus:border-blue-500">
-    </div>
-
-    <div id="students-table-container" class="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+    <div id="laundry-table-container" class="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
         <div class="flex items-center justify-center py-16">
             <svg class="animate-spin h-8 w-8 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -30,150 +43,115 @@
         </div>
     </div>
 </div>
-
-<!-- Invite QR Modal -->
-<div id="invite-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-    <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
-        <div class="p-6 border-b border-gray-200 flex justify-between items-center">
-            <h3 class="text-lg font-bold text-gray-900">Student Invite QR</h3>
-            <button id="close-modal-btn" class="text-gray-400 hover:text-gray-600">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        </div>
-        <div class="p-6 space-y-4 text-center">
-            <p class="text-sm text-gray-500">Ask the student to scan this QR to create their account.</p>
-            <div class="flex justify-center">
-                <div class="bg-white p-4 rounded-lg border border-gray-200">
-                    <canvas id="invite-qr-canvas"></canvas>
-                </div>
-            </div>
-            <div class="flex justify-end gap-3">
-                <button type="button" id="new-invite-btn" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700">Generate New QR</button>
-                <button type="button" id="cancel-modal-btn" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">Close</button>
-            </div>
-        </div>
-    </div>
-</div>
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
 <script>
-    let allStudents = [];
+    let allLaundry = [];
 
-    async function loadStudents() {
-        try {
-            const res = await fetch('/api/students');
-            allStudents = await res.json();
-            renderStudents(allStudents);
-        } catch (err) {
-            console.error(err);
-        }
+    function getStatusBadge(status) {
+        const styles = {
+            received: 'bg-blue-50 text-blue-700 border-blue-200',
+            in_progress: 'bg-amber-50 text-amber-700 border-amber-200',
+            ready_for_pickup: 'bg-green-50 text-green-700 border-green-200'
+        };
+        const labels = {
+            received: 'Received',
+            in_progress: 'In Progress',
+            ready_for_pickup: 'Ready for Pickup'
+        };
+        return `<span class="rounded-full px-2.5 py-1 text-xs font-semibold border ${styles[status] || 'bg-gray-50 text-gray-600 border-gray-200'}">${labels[status] || status}</span>`;
     }
 
-    function renderStudents(students) {
-        const container = document.getElementById('students-table-container');
-        if (students.length === 0) {
-            container.innerHTML = `<div class="p-12 text-center text-gray-500">No students found</div>`;
+    function populateBlockOptions(records) {
+        const select = document.getElementById('block-filter');
+        const currentValue = select.value;
+        const blocks = [...new Set(records.map((record) => record.block).filter(Boolean))].sort();
+        select.innerHTML = '<option value="">All Blocks</option>' + blocks.map((block) => `<option value="${block}">${block}</option>`).join('');
+        select.value = currentValue;
+    }
+
+    function renderLaundry(records) {
+        const container = document.getElementById('laundry-table-container');
+        if (!records.length) {
+            container.innerHTML = `<div class="p-12 text-center text-gray-500 text-sm">No laundry records match the selected filters.</div>`;
             return;
         }
 
-        let rows = students.map(s => `
+        const rows = records.map((record) => `
             <tr class="hover:bg-gray-50 transition-colors">
-                <td class="py-3 px-4 font-medium text-gray-900">${s.name}</td>
-                <td class="py-3 px-4 font-mono text-gray-500">${s.regNo}</td>
-                <td class="py-3 px-4 text-gray-500">${s.floor}</td>
-                <td class="py-3 px-4 text-gray-500">${s.roomNumber}</td>
-                <td class="py-3 px-4 text-gray-500">${s.phoneNumber}</td>
-                <td class="py-3 px-4 text-right">
-                    <div class="flex items-center justify-end gap-1">
-                        <a href="/staff/students/${s.id}" class="p-2 text-gray-400 hover:text-blue-600">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                            </svg>
-                        </a>
-                        <button onclick="handleDelete(${s.id}, '${s.name}')" class="p-2 text-gray-400 hover:text-red-600">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                        </button>
-                    </div>
-                </td>
+                <td class="py-3 px-4 font-mono text-gray-900">${record.token}</td>
+                <td class="py-3 px-4 font-medium text-gray-900">${record.name}</td>
+                <td class="py-3 px-4 text-gray-600">${record.block}</td>
+                <td class="py-3 px-4 text-gray-600">${record.room_number}</td>
+                <td class="py-3 px-4">${getStatusBadge(record.status)}</td>
+                <td class="py-3 px-4 text-gray-600">${record.date_given}</td>
             </tr>
         `).join('');
 
         container.innerHTML = `
-            <table class="w-full text-sm">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="text-left py-3 px-4 font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                        <th class="text-left py-3 px-4 font-medium text-gray-500 uppercase tracking-wider">Reg No</th>
-                        <th class="text-left py-3 px-4 font-medium text-gray-500 uppercase tracking-wider">Floor</th>
-                        <th class="text-left py-3 px-4 font-medium text-gray-500 uppercase tracking-wider">Room</th>
-                        <th class="text-left py-3 px-4 font-medium text-gray-500 uppercase tracking-wider">Phone</th>
-                        <th class="text-right py-3 px-4 font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200">${rows}</tbody>
-            </table>
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="text-left py-3 px-4 font-medium text-gray-500 uppercase tracking-wider">Token</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-500 uppercase tracking-wider">Block</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-500 uppercase tracking-wider">Room</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">${rows}</tbody>
+                </table>
+            </div>
         `;
     }
 
-    async function handleDelete(id, name) {
-        if (!confirm(`Delete ${name}? This will also delete all their laundry batches.`)) return;
+    function applyFilters() {
+        const query = document.getElementById('search-token').value.trim().toLowerCase();
+        const block = document.getElementById('block-filter').value;
+        const status = document.getElementById('status-filter').value;
+
+        const filtered = allLaundry.filter((record) => {
+            const matchesQuery = !query
+                || record.token.toLowerCase().includes(query)
+                || record.name.toLowerCase().includes(query);
+            const matchesBlock = !block || record.block === block;
+            const matchesStatus = !status || record.status === status;
+            return matchesQuery && matchesBlock && matchesStatus;
+        });
+
+        renderLaundry(filtered);
+    }
+
+    async function loadLaundry() {
+        const container = document.getElementById('laundry-table-container');
+        container.innerHTML = `
+            <div class="flex items-center justify-center py-16">
+                <svg class="animate-spin h-8 w-8 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </div>
+        `;
+
         try {
-            const res = await fetch(`/api/students/${id}`, { method: 'DELETE' });
-            if (res.ok) {
-                loadStudents();
-            } else {
-                alert("Failed to delete student");
-            }
-        } catch (err) {
-            console.error(err);
+            const response = await fetch('/api/laundry');
+            allLaundry = await response.json();
+            populateBlockOptions(allLaundry);
+            applyFilters();
+        } catch (error) {
+            console.error(error);
+            container.innerHTML = `<div class="p-12 text-center text-red-600 text-sm">Could not load laundry records.</div>`;
         }
     }
 
-    // Invite modal logic
-    const modal = document.getElementById('invite-modal');
-    document.getElementById('create-invite-btn').onclick = () => {
-        modal.classList.remove('hidden');
-        createInvite();
-    };
-    document.getElementById('close-modal-btn').onclick = () => modal.classList.add('hidden');
-    document.getElementById('cancel-modal-btn').onclick = () => modal.classList.add('hidden');
-    document.getElementById('new-invite-btn').onclick = () => createInvite();
+    document.getElementById('search-token').addEventListener('input', applyFilters);
+    document.getElementById('block-filter').addEventListener('change', applyFilters);
+    document.getElementById('status-filter').addEventListener('change', applyFilters);
+    document.getElementById('refresh-btn').addEventListener('click', loadLaundry);
 
-    async function createInvite() {
-        try {
-            const res = await fetch('/api/student-invites', { method: 'POST' });
-            if (res.ok) {
-                const invite = await res.json();
-                QRCode.toCanvas(document.getElementById('invite-qr-canvas'), invite.qrCode, { width: 200 }, function (error) {
-                    if (error) console.error(error);
-                });
-            } else {
-                alert("Failed to generate invite QR");
-            }
-        } catch (err) {
-            console.error(err);
-            alert("Failed to generate invite QR");
-        }
-    }
-
-    // Search logic
-    document.getElementById('student-search').oninput = (e) => {
-        const query = e.target.value.toLowerCase();
-        const filtered = allStudents.filter(s => 
-            s.name.toLowerCase().includes(query) || 
-            s.regNo.toLowerCase().includes(query) || 
-            s.roomNumber.toLowerCase().includes(query)
-        );
-        renderStudents(filtered);
-    };
-
-    loadStudents();
+    loadLaundry();
 </script>
 {% endblock %}

@@ -1,7 +1,8 @@
 from flask import Flask, request, jsonify, render_template, make_response
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
-from models import db, ma, Student, LaundryBatch, RoomSchedule, SystemSettings, StudentInvite, Notification, DailyLaundryDetail, StudentSchema, LaundryBatchSchema, RoomScheduleSchema, SystemSettingsSchema, StudentInviteSchema, NotificationSchema, DailyLaundryDetailSchema
+from models import db, ma, Student, LaundryBatch, RoomSchedule, StudentInvite, Notification, DailyLaundryDetail, Announcement, StudentSchema, LaundryBatchSchema, RoomScheduleSchema, StudentInviteSchema, NotificationSchema, DailyLaundryDetailSchema, AnnouncementSchema
+from laundry_store import ensure_data_file, getLaundryByToken, updateLaundryStatus, getAllLaundry, VALID_STATUSES
 from utils import generate_qr_code
 from datetime import datetime
 import os
@@ -29,22 +30,21 @@ batch_schema = LaundryBatchSchema()
 batches_schema = LaundryBatchSchema(many=True)
 schedule_schema = RoomScheduleSchema()
 schedules_schema = RoomScheduleSchema(many=True)
-settings_schema = SystemSettingsSchema()
 invite_schema = StudentInviteSchema()
 invites_schema = StudentInviteSchema(many=True)
 notification_schema = NotificationSchema()
 notifications_schema = NotificationSchema(many=True)
 daily_detail_schema = DailyLaundryDetailSchema()
 daily_details_schema = DailyLaundryDetailSchema(many=True)
+announcement_schema = AnnouncementSchema()
+announcements_schema = AnnouncementSchema(many=True)
 
 # Create database tables
 with app.app_context():
     db.create_all()
     db.create_all(bind_key='daily')
-    # Initialize settings if not exists
-    if not SystemSettings.query.first():
-        db.session.add(SystemSettings(edit_window_open=False))
-        db.session.commit()
+
+ensure_data_file()
 
 def _today_str():
     return datetime.now().strftime('%Y-%m-%d')
@@ -195,9 +195,9 @@ def staff_scan():
 def staff_schedules():
     return render_template('staff/schedules.html')
 
-@app.route('/staff/settings', methods=['GET'])
-def staff_settings():
-    return render_template('staff/settings.html')
+@app.route('/staff/notifications', methods=['GET'])
+def staff_notifications():
+    return render_template('staff/notifications.html')
 
 @app.route('/api/students/<int:id>', methods=['DELETE'])
 def delete_student(id):
@@ -411,10 +411,6 @@ def update_status_by_student_qr(qr_code):
 
 @app.route('/api/students/<int:id>', methods=['PATCH'])
 def update_student(id):
-    settings = SystemSettings.query.first()
-    if not settings.edit_window_open:
-        return jsonify({"error": "Profile editing is currently closed by staff."}), 403
-    
     student = Student.query.get_or_404(id)
     data = request.json
     
@@ -600,21 +596,6 @@ def delete_schedule(id):
     db.session.commit()
     return '', 204
 
-# --- Routes: Settings ---
-@app.route('/api/settings', methods=['GET'])
-def get_settings():
-    settings = SystemSettings.query.first()
-    return jsonify(settings_schema.dump(settings))
-
-@app.route('/api/settings', methods=['PATCH'])
-def update_settings():
-    settings = SystemSettings.query.first()
-    data = request.json
-    if 'editWindowOpen' in data:
-        settings.edit_window_open = data['editWindowOpen']
-    db.session.commit()
-    return jsonify(settings_schema.dump(settings))
-
 @app.route('/api/notifications', methods=['GET'])
 def list_notifications():
     student_id = request.args.get('studentId')
@@ -623,6 +604,55 @@ def list_notifications():
         query = query.filter_by(student_id=int(student_id))
     notifications = query.order_by(Notification.created_at.desc()).all()
     return jsonify(notifications_schema.dump(notifications))
+
+@app.route('/api/laundry', methods=['GET'])
+def list_laundry_records():
+    block = request.args.get('block')
+    status = request.args.get('status')
+    return jsonify(getAllLaundry(block=block, status=status))
+
+@app.route('/api/laundry/<token>', methods=['GET'])
+def get_laundry_record(token):
+    record = getLaundryByToken(token)
+    if not record:
+        return jsonify({"error": "Laundry record not found"}), 404
+    return jsonify(record)
+
+@app.route('/api/laundry/<token>/status', methods=['PATCH'])
+def update_laundry_record_status(token):
+    data = request.json or {}
+    status = data.get('status')
+
+    try:
+        record = updateLaundryStatus(token, status)
+    except ValueError as error:
+        return jsonify({"error": str(error), "validStatuses": VALID_STATUSES}), 400
+
+    if not record:
+        return jsonify({"error": "Laundry record not found"}), 404
+
+    return jsonify(record)
+
+@app.route('/api/announcements', methods=['GET'])
+def list_announcements():
+    announcements = Announcement.query.order_by(Announcement.created_at.desc()).all()
+    return jsonify(announcements_schema.dump(announcements))
+
+@app.route('/api/announcements', methods=['POST'])
+def create_announcement():
+    data = request.json or {}
+    title = (data.get('title') or '').strip()
+    message = (data.get('message') or '').strip()
+
+    if not title:
+        return jsonify({"error": "Title is required"}), 400
+    if not message:
+        return jsonify({"error": "Message is required"}), 400
+
+    announcement = Announcement(title=title, message=message)
+    db.session.add(announcement)
+    db.session.commit()
+    return jsonify(announcement_schema.dump(announcement)), 201
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
