@@ -1,0 +1,173 @@
+{% extends "student/student_layout.html" %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+{% endblock %}
+
+{% block student_content %}
+<div id="setup-profile-view" class="hidden flex flex-col items-center justify-center py-16 text-center space-y-4">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-gray-400 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+    </svg>
+    <div>
+        <h2 class="text-xl font-bold text-gray-900">Set Up Your Profile</h2>
+        <p class="text-gray-500 text-sm mt-1">You need to set up your student profile first.</p>
+    </div>
+    <a href="/student/register" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700">
+        Register with QR
+    </a>
+</div>
+
+<div id="home-view" class="hidden space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 id="greeting" class="text-2xl font-bold text-gray-900">Hello!</h1>
+            <p id="student-info" class="text-sm text-gray-500 mt-1"></p>
+        </div>
+    </div>
+
+    <div class="rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm text-blue-700">
+        Hand over your laundry to staff on your scheduled day. Staff will scan your QR and update the status for you.
+    </div>
+
+    <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+        <h3 class="text-base font-semibold text-gray-900 mb-4">Your Student QR Code</h3>
+        <div class="flex flex-col sm:flex-row items-center gap-6">
+            <div class="bg-white p-4 rounded-lg border border-gray-200 flex-shrink-0">
+                <canvas id="qr-canvas"></canvas>
+            </div>
+            <div class="text-center sm:text-left space-y-1">
+                <p id="student-name" class="font-bold text-lg text-gray-900"></p>
+                <p id="student-regno" class="text-gray-500 font-mono text-sm"></p>
+                <p id="student-floor-room" class="text-gray-500 text-sm"></p>
+                <p class="text-xs text-gray-400 mt-2">Show this QR to staff when collecting your laundry</p>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <h2 class="text-lg font-semibold mb-4 text-gray-900">Active Batches</h2>
+        <div id="active-batches-list" class="space-y-3">
+            <!-- Batches will be loaded here -->
+        </div>
+    </div>
+
+    <div>
+        <h2 class="text-lg font-semibold mb-4 text-gray-900">Notifications</h2>
+        <div id="notifications-list" class="space-y-2">
+            <!-- Notifications will be loaded here -->
+        </div>
+    </div>
+
+    <div id="completed-section" class="hidden"></div>
+</div>
+
+<div id="loading-view" class="flex items-center justify-center py-24">
+    <svg class="animate-spin h-8 w-8 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+    </svg>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const studentId = localStorage.getItem('studentId');
+
+    async function initHome() {
+        if (!studentId) {
+            document.getElementById('loading-view').classList.add('hidden');
+            document.getElementById('setup-profile-view').classList.remove('hidden');
+            return;
+        }
+
+        try {
+            const studentRes = await fetch(`/api/students/${studentId}`);
+            if (!studentRes.ok) {
+                localStorage.removeItem('studentId');
+                location.reload();
+                return;
+            }
+            const student = await studentRes.json();
+
+            // Fill student info
+            document.getElementById('greeting').textContent = `Hello, ${student.name.split(" ")[0]}!`;
+            document.getElementById('student-info').textContent = `Floor ${student.floor}, Room ${student.roomNumber}`;
+            document.getElementById('student-name').textContent = student.name;
+            document.getElementById('student-regno').textContent = student.regNo;
+            document.getElementById('student-floor-room').textContent = `Floor ${student.floor} / Room ${student.roomNumber}`;
+
+            // Generate QR
+            QRCode.toCanvas(document.getElementById('qr-canvas'), student.qrCode, { width: 150 }, function (error) {
+                if (error) console.error(error);
+            });
+
+            // Load batches
+            const batchesRes = await fetch(`/api/batches`);
+            const allBatches = await batchesRes.json();
+            const studentBatches = allBatches.filter(b => b.studentId == studentId);
+            
+            const activeBatches = studentBatches.filter(b => b.status !== 'pickedUp');
+            const getStatusBadge = (status) => {
+                const colors = {
+                    'pending': 'bg-gray-100 text-gray-800 border-gray-200',
+                    'collected': 'bg-blue-100 text-blue-800 border-blue-200',
+                    'washing': 'bg-amber-100 text-amber-800 border-amber-200',
+                    'washed': 'bg-green-100 text-green-800 border-green-200',
+                    'pickedUp': 'bg-slate-100 text-slate-600 border-slate-200'
+                };
+                const labels = {
+                    'pending': 'Pending',
+                    'collected': 'Collected',
+                    'washing': 'Washing',
+                    'washed': 'Washed',
+                    'pickedUp': 'Picked Up'
+                };
+                return `<span class="px-2.5 py-0.5 rounded-full text-[0.65rem] font-bold uppercase tracking-wider border ${colors[status] || colors.pending}">${labels[status] || status}</span>`;
+            };
+
+            const activeList = document.getElementById('active-batches-list');
+            if (activeBatches.length === 0) {
+                activeList.innerHTML = `<div class="rounded-lg border border-dashed border-gray-200 p-8 text-center text-gray-500 text-sm">No active laundry batches</div>`;
+            } else {
+                activeList.innerHTML = activeBatches.map(b => `
+                    <a href="/student/batches/${b.id}" class="block bg-white border border-gray-200 rounded-lg shadow-sm p-4 hover:border-blue-400 transition-colors">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="font-semibold text-sm text-gray-900">Batch #${b.id}</p>
+                                <p class="text-xs text-gray-500 mt-0.5">Submitted ${new Date(b.createdAt).toLocaleDateString()}</p>
+                            </div>
+                            ${getStatusBadge(b.status)}
+                        </div>
+                    </a>
+                `).join('');
+            }
+
+            document.getElementById('completed-section').classList.add('hidden');
+
+            // Load notifications
+            const notificationsRes = await fetch(`/api/notifications?studentId=${studentId}`);
+            const notifications = await notificationsRes.json();
+            const notifList = document.getElementById('notifications-list');
+            if (notifications.length === 0) {
+                notifList.innerHTML = `<div class="rounded-lg border border-dashed border-gray-200 p-6 text-center text-gray-500 text-sm">No notifications yet</div>`;
+            } else {
+                notifList.innerHTML = notifications.slice(0, 6).map(n => `
+                    <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+                        <p class="text-sm font-medium text-gray-900">${n.message}</p>
+                        <p class="text-xs text-gray-500 mt-1">${new Date(n.createdAt).toLocaleString()}</p>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('loading-view').classList.add('hidden');
+            document.getElementById('home-view').classList.remove('hidden');
+
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    initHome();
+</script>
+{% endblock %}

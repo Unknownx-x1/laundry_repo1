@@ -1,0 +1,133 @@
+{% extends "student/student_layout.html" %}
+
+{% block head %}
+<script src="https://unpkg.com/html5-qrcode"></script>
+{% endblock %}
+
+{% block student_content %}
+<div class="space-y-6 max-w-lg mx-auto">
+    <div>
+        <h1 class="text-2xl font-bold text-gray-900">Register Account</h1>
+        <p class="text-sm text-gray-500 mt-1">Scan the staff QR invite to create your profile</p>
+    </div>
+
+    <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-gray-200">
+            <h3 class="text-base font-semibold text-gray-900">Scan Invite QR</h3>
+        </div>
+        <div class="p-4">
+            <div id="reader" style="width: 100%;"></div>
+            <p id="scan-status" class="text-xs text-gray-500 mt-2">Waiting for QR scan...</p>
+        </div>
+    </div>
+
+    <div id="invite-error" class="hidden rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"></div>
+
+    <form id="register-form" class="hidden bg-white border border-gray-200 rounded-lg shadow-sm p-6 space-y-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Full Name</label>
+            <input type="text" id="input-name" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Reg No</label>
+            <input type="text" id="input-regno" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Floor</label>
+                <input type="number" id="input-floor" min="1" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Room Number</label>
+                <input type="text" id="input-room" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm">
+            </div>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Phone Number</label>
+            <input type="text" id="input-phone" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm">
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700">
+                Create Account
+            </button>
+            <a href="/student" class="inline-flex justify-center py-2 px-4 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let html5QrCode;
+    let inviteQr = null;
+
+    function showError(message) {
+        const alert = document.getElementById('invite-error');
+        alert.textContent = message;
+        alert.classList.remove('hidden');
+    }
+
+    async function initScanner() {
+        html5QrCode = new Html5Qrcode("reader");
+        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+        html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess);
+    }
+
+    async function onScanSuccess(decodedText) {
+        if (inviteQr) return;
+        document.getElementById('scan-status').textContent = 'Validating invite...';
+        try {
+            const res = await fetch(`/api/student-invites/by-qr/${encodeURIComponent(decodedText)}`);
+            if (!res.ok) {
+                showError('Invite is invalid or already used. Please ask staff for a new QR.');
+                return;
+            }
+            inviteQr = decodedText;
+            document.getElementById('register-form').classList.remove('hidden');
+            document.getElementById('scan-status').textContent = 'Invite accepted. Fill in your details below.';
+            html5QrCode.stop();
+        } catch (err) {
+            console.error(err);
+            showError('Could not validate invite. Please try again.');
+        }
+    }
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!inviteQr) return;
+
+        const data = {
+            qrCode: inviteQr,
+            name: document.getElementById('input-name').value,
+            regNo: document.getElementById('input-regno').value,
+            floor: parseInt(document.getElementById('input-floor').value),
+            roomNumber: document.getElementById('input-room').value,
+            phoneNumber: document.getElementById('input-phone').value
+        };
+
+        try {
+            const res = await fetch('/api/student-invites/claim', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                const student = await res.json();
+                localStorage.setItem('studentId', student.id);
+                window.location.href = '/student';
+            } else {
+                const err = await res.json();
+                showError(err.error || 'Failed to create account.');
+            }
+        } catch (err) {
+            console.error(err);
+            showError('An error occurred while creating your account.');
+        }
+    });
+
+    initScanner();
+</script>
+{% endblock %}

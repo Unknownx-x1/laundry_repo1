@@ -1,0 +1,228 @@
+{% extends "staff/staff_layout.html" %}
+
+{% block staff_content %}
+<div class="space-y-8">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+            <p id="current-date" class="text-gray-500 text-sm mt-1"></p>
+        </div>
+        <a href="/staff/scan" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+            </svg>
+            Scan QR
+        </a>
+    </div>
+
+    <div id="schedule-alert"></div>
+
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4" id="stats-grid">
+        <!-- Stats will be loaded here -->
+        <div class="animate-pulse bg-white p-4 border border-gray-200 rounded-lg h-24"></div>
+        <div class="animate-pulse bg-white p-4 border border-gray-200 rounded-lg h-24"></div>
+        <div class="animate-pulse bg-white p-4 border border-gray-200 rounded-lg h-24"></div>
+        <div class="animate-pulse bg-white p-4 border border-gray-200 rounded-lg h-24"></div>
+        <div class="animate-pulse bg-white p-4 border border-gray-200 rounded-lg h-24"></div>
+        <div class="animate-pulse bg-white p-4 border border-gray-200 rounded-lg h-24"></div>
+    </div>
+
+    <div>
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-gray-900">Recent Active Batches</h2>
+        </div>
+        <div class="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm" id="batches-table-container">
+            <div class="flex items-center justify-center py-12">
+                <svg class="animate-spin h-8 w-8 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-gray-900">Today's Activity</h2>
+        </div>
+        <div class="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm" id="daily-details-container">
+            <div class="flex items-center justify-center py-12">
+                <svg class="animate-spin h-8 w-8 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('current-date').textContent = new Date().toLocaleDateString("en-IN", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+
+    async function loadDashboard() {
+        try {
+            // Load stats
+            const summaryRes = await fetch('/api/dashboard/summary');
+            const summary = await summaryRes.json();
+            
+            const statsGrid = document.getElementById('stats-grid');
+            statsGrid.innerHTML = `
+                <div class="bg-white p-4 border border-gray-200 rounded-lg">
+                    <div class="flex items-center gap-2 text-gray-500 mb-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                        <span class="text-xs font-medium uppercase tracking-wider">Students</span>
+                    </div>
+                    <p class="text-3xl font-bold text-gray-900">${summary.totalStudents}</p>
+                </div>
+                <div class="bg-white p-4 border border-gray-200 rounded-lg">
+                    <div class="flex items-center gap-2 text-gray-500 mb-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                        <span class="text-xs font-medium uppercase tracking-wider">Active</span>
+                    </div>
+                    <p class="text-3xl font-bold text-gray-900">${summary.activeBatches}</p>
+                </div>
+                <div class="bg-white p-4 border border-gray-200 rounded-lg">
+                    <div class="flex items-center gap-2 text-gray-500 mb-1">
+                        <span class="text-xs font-medium uppercase tracking-wider">Pending</span>
+                    </div>
+                    <p class="text-3xl font-bold text-gray-700">${summary.pendingCollection}</p>
+                </div>
+                <div class="bg-white p-4 border border-gray-200 rounded-lg">
+                    <div class="flex items-center gap-2 text-gray-500 mb-1">
+                        <span class="text-xs font-medium uppercase tracking-wider">Washing</span>
+                    </div>
+                    <p class="text-3xl font-bold text-amber-700">${summary.inWashing}</p>
+                </div>
+                <div class="bg-white p-4 border border-gray-200 rounded-lg">
+                    <div class="flex items-center gap-2 text-gray-500 mb-1">
+                        <span class="text-xs font-medium uppercase tracking-wider">Ready</span>
+                    </div>
+                    <p class="text-3xl font-bold text-green-700">${summary.readyForPickup}</p>
+                </div>
+                <div class="bg-white p-4 border border-gray-200 rounded-lg">
+                    <div class="flex items-center gap-2 text-gray-500 mb-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <span class="text-xs font-medium uppercase tracking-wider">Done Today</span>
+                    </div>
+                    <p class="text-3xl font-bold text-blue-700">${summary.completedToday}</p>
+                </div>
+            `;
+
+            // Load Schedule
+            const scheduleRes = await fetch('/api/schedules/today');
+            const schedules = await scheduleRes.json();
+            const alertDiv = document.getElementById('schedule-alert');
+            if (schedules.length > 0) {
+                const rooms = schedules.flatMap(s => {
+                    const r = [];
+                    for(let i=s.roomStart; i<=s.roomEnd; i++) r.push(i);
+                    return r;
+                });
+                alertDiv.innerHTML = `
+                    <div class="rounded-lg border border-blue-200 bg-blue-50 p-4 mb-8">
+                        <p class="text-sm font-semibold text-blue-700">
+                            Today's Schedule: Rooms ${[...new Set(rooms)].join(", ")} are eligible for collection
+                        </p>
+                    </div>
+                `;
+            } else {
+                alertDiv.innerHTML = `
+                    <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 mb-8">
+                        <p class="text-sm font-semibold text-amber-700">
+                            No rooms scheduled for collection today.
+                        </p>
+                    </div>
+                `;
+            }
+
+            // Load Batches
+            const batchesRes = await fetch('/api/batches');
+            const batches = await batchesRes.json();
+            const activeBatches = batches.filter(b => b.status !== 'pickedUp').slice(0, 5);
+            
+            const getStatusBadge = (status) => {
+                const colors = {
+                    'pending': 'bg-gray-100 text-gray-800 border-gray-200',
+                    'collected': 'bg-blue-100 text-blue-800 border-blue-200',
+                    'washing': 'bg-amber-100 text-amber-800 border-amber-200',
+                    'washed': 'bg-green-100 text-green-800 border-green-200',
+                    'pickedUp': 'bg-slate-100 text-slate-600 border-slate-200'
+                };
+                const labels = {
+                    'pending': 'Pending',
+                    'collected': 'Collected',
+                    'washing': 'Washing',
+                    'washed': 'Washed',
+                    'pickedUp': 'Picked Up'
+                };
+                return `<span class="px-2.5 py-0.5 rounded-full text-[0.65rem] font-bold uppercase tracking-wider border ${colors[status] || colors.pending}">${labels[status] || status}</span>`;
+            };
+
+            const tableContainer = document.getElementById('batches-table-container');
+            if (activeBatches.length === 0) {
+                tableContainer.innerHTML = `<div class="p-8 text-center text-gray-500">No active batches</div>`;
+            } else {
+                let rows = activeBatches.map(b => `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="py-2.5 px-4 font-medium">${b.student ? b.student.name : '—'}</td>
+                        <td class="py-2.5 px-4 text-gray-500">Room ${b.student ? b.student.roomNumber : '—'}</td>
+                        <td class="py-2.5 px-4">${getStatusBadge(b.status)}</td>
+                        <td class="py-2.5 px-4 text-gray-500">${new Date(b.createdAt).toLocaleDateString()}</td>
+                    </tr>
+                `).join('');
+                
+                tableContainer.innerHTML = `
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="text-left py-2.5 px-4 font-medium text-gray-500">Student</th>
+                                <th class="text-left py-2.5 px-4 font-medium text-gray-500">Room</th>
+                                <th class="text-left py-2.5 px-4 font-medium text-gray-500">Status</th>
+                                <th class="text-left py-2.5 px-4 font-medium text-gray-500">Submitted</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">${rows}</tbody>
+                    </table>
+                `;
+            }
+
+            // Load Daily Details
+            const dailyRes = await fetch('/api/daily-loads');
+            const details = await dailyRes.json();
+            const dailyContainer = document.getElementById('daily-details-container');
+            if (details.length === 0) {
+                dailyContainer.innerHTML = `<div class="p-8 text-center text-gray-500">No activity recorded today</div>`;
+            } else {
+                const rows = details.slice(0, 8).map(d => `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="py-2.5 px-4 font-medium">${d.student ? d.student.name : '-'}</td>
+                        <td class="py-2.5 px-4 text-gray-500">Room ${d.roomNumber}</td>
+                        <td class="py-2.5 px-4 text-gray-500">${d.status}</td>
+                        <td class="py-2.5 px-4 text-gray-500">${new Date(d.createdAt).toLocaleTimeString()}</td>
+                    </tr>
+                `).join('');
+                dailyContainer.innerHTML = `
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="text-left py-2.5 px-4 font-medium text-gray-500">Student</th>
+                                <th class="text-left py-2.5 px-4 font-medium text-gray-500">Room</th>
+                                <th class="text-left py-2.5 px-4 font-medium text-gray-500">Status</th>
+                                <th class="text-left py-2.5 px-4 font-medium text-gray-500">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">${rows}</tbody>
+                    </table>
+                `;
+            }
+
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    loadDashboard();
+</script>
+{% endblock %}
